@@ -881,7 +881,7 @@
     /* =====================================================================
      *  三、离屏 Canvas 生成柔和光晕纹理与文字粒子点阵
      * ===================================================================== */
-    function createGlowTexture(innerColor = 'rgba(255,255,255,1)', midColor = 'rgba(255,244,218,0.45)') {
+    function createGlowTexture(innerColor = 'rgba(255,255,255,1)', midColor = 'rgba(255,244,218,0.55)') {
       const size = 128;
       const canvas = document.createElement('canvas');
       canvas.width = size;
@@ -889,8 +889,9 @@
       const ctx = canvas.getContext('2d');
       const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
       grad.addColorStop(0.0, innerColor);
-      grad.addColorStop(0.24, midColor);
-      grad.addColorStop(0.6, 'rgba(180,200,255,0.1)');
+      grad.addColorStop(0.12, midColor);
+      grad.addColorStop(0.32, 'rgba(195,215,255,0.12)');
+      grad.addColorStop(0.65, 'rgba(120,160,255,0.02)');
       grad.addColorStop(1.0, 'rgba(0,0,0,0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
@@ -1010,11 +1011,11 @@
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
       const mat = new THREE.PointsMaterial({
-        size: 0.45,
+        size: 0.28,
         map: glowTexture,
         vertexColors: true,
         transparent: true,
-        opacity: 0.6,
+        opacity: 0.52,
         depthWrite: false,
         blending: THREE.AdditiveBlending
       });
@@ -1035,6 +1036,7 @@
     const currentPositions = new Float32Array(COUNT * 3);
     const currentColors = new Float32Array(COUNT * 3);
     const baseSizes = new Float32Array(COUNT);
+    const baseAlphas = new Float32Array(COUNT);
     const phases = new Float32Array(COUNT);
     // 角色标记：0=蛋糕主体, 1=蜡烛, 2=火焰, 3=HAPPY BIRTHDAY文字, 4=环绕星尘
     const roles = new Uint8Array(COUNT);
@@ -1101,7 +1103,8 @@
         explodePositions[i3 + 1] = er * Math.cos(ep);
         explodePositions[i3 + 2] = er * Math.sin(ep) * Math.sin(et);
 
-        baseSizes[i] = 0.34 + Math.random() * 0.58;
+        baseSizes[i] = 0.24 + Math.random() * 0.34;
+        baseAlphas[i] = 0.58;
         phases[i] = Math.random() * Math.PI * 2;
       }
     })();
@@ -1111,7 +1114,7 @@
       let cursor = 0;
       const tmp = new THREE.Color();
 
-      const setPoint = (x, y, z, color, role, sizeOverride = null) => {
+      const setPoint = (x, y, z, color, role, sizeOverride = null, alphaOverride = null) => {
         if (cursor >= COUNT) return -1;
         const idx = cursor++;
         const i3 = idx * 3;
@@ -1123,6 +1126,7 @@
         cakeColors[i3 + 2] = color.b;
         roles[idx] = role;
         if (sizeOverride !== null) baseSizes[idx] = sizeOverride;
+        if (alphaOverride !== null) baseAlphas[idx] = alphaOverride;
         return idx;
       };
 
@@ -1139,7 +1143,7 @@
             const z = Math.sin(angle) * r;
             const y = yBottom + h;
             tmp.copy(bodyColorA).lerp(bodyColorB, h / height);
-            setPoint(x, y, z, tmp, 0);
+            setPoint(x, y, z, tmp, 0, 0.22 + Math.random() * 0.16, 0.34);
           } else if (p < 0.84) {
             // 顶部奶油面
             const r = Math.sqrt(Math.random()) * radius;
@@ -1147,7 +1151,7 @@
             const z = Math.sin(angle) * r;
             const y = yBottom + height + (Math.random() - 0.5) * 0.05;
             tmp.copy(cWhite).lerp(cGold, 0.28);
-            setPoint(x, y, z, tmp, 0);
+            setPoint(x, y, z, tmp, 0, 0.20 + Math.random() * 0.14, 0.30);
           } else {
             // 顶部波浪滴落奶油与底座珍珠花边
             const isTopRim = Math.random() > 0.38;
@@ -1157,7 +1161,7 @@
             const x = Math.cos(angle) * r;
             const z = Math.sin(angle) * r;
             tmp.copy(isTopRim ? cWhite : cGold).lerp(cGold, 0.35);
-            setPoint(x, y, z, tmp, 0);
+            setPoint(x, y, z, tmp, 0, 0.26 + Math.random() * 0.14, 0.42);
           }
         }
       };
@@ -1186,7 +1190,7 @@
           const h = Math.random() * c.h;
           const stripe = Math.sin(h * 14 + angle * 2) > 0;
           tmp.copy(stripe ? cWhite : cGold);
-          setPoint(c.x + Math.cos(angle) * r, cakeTopY + h, c.z + Math.sin(angle) * r, tmp, 1);
+          setPoint(c.x + Math.cos(angle) * r, cakeTopY + h, c.z + Math.sin(angle) * r, tmp, 1, 0.22 + Math.random() * 0.10, 0.38);
         }
       });
 
@@ -1204,7 +1208,7 @@
           const y = baseY + u * flameH;
           const z = c.z + Math.sin(angle) * r;
           tmp.copy(cFlameCore).lerp(cFlameTip, Math.pow(u, 0.85));
-          const idx = setPoint(x, y, z, tmp, 2, 0.62 + (1 - u) * 0.48);
+          const idx = setPoint(x, y, z, tmp, 2, 0.36 + (1 - u) * 0.28, 0.62);
           if (idx >= 0) {
             flameMeta[idx * 3] = c.x;
             flameMeta[idx * 3 + 1] = baseY;
@@ -1218,8 +1222,8 @@
       const textPts = sampleTextPoints('HAPPY BIRTHDAY', textCount);
       for (let i = 0; i < textPts.length; i++) {
         const pt = textPts[i];
-        tmp.copy(cGold).lerp(cWhite, Math.random() * 0.55);
-        setPoint(pt.x, pt.y, pt.z, tmp, 3, 0.46 + Math.random() * 0.25);
+        tmp.copy(cGold).lerp(cWhite, Math.random() * 0.4);
+        setPoint(pt.x, pt.y, pt.z, tmp, 3, 0.22 + Math.random() * 0.11, 0.42);
       }
 
       // 剩余粒子作为环绕蛋糕的梦幻光晕星尘
@@ -1228,7 +1232,7 @@
         const angle = Math.random() * Math.PI * 2;
         const y = -3.0 + Math.random() * 9.0;
         tmp.copy(Math.random() > 0.4 ? cGold : cBlue).lerp(cWhite, Math.random() * 0.3);
-        setPoint(Math.cos(angle) * r, y, Math.sin(angle) * r, tmp, 4);
+        setPoint(Math.cos(angle) * r, y, Math.sin(angle) * r, tmp, 4, 0.20 + Math.random() * 0.22, 0.50);
       }
     })();
 
@@ -1240,6 +1244,7 @@
     particleGeo.setAttribute('position', new THREE.BufferAttribute(currentPositions, 3));
     particleGeo.setAttribute('aColor', new THREE.BufferAttribute(currentColors, 3));
     particleGeo.setAttribute('aSize', new THREE.BufferAttribute(baseSizes, 1));
+    particleGeo.setAttribute('aAlpha', new THREE.BufferAttribute(baseAlphas, 1));
     particleGeo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
 
     const particleMat = new THREE.ShaderMaterial({
@@ -1252,6 +1257,7 @@
       vertexShader: `
         attribute vec3 aColor;
         attribute float aSize;
+        attribute float aAlpha;
         attribute float aPhase;
         varying vec3 vColor;
         varying float vAlpha;
@@ -1260,12 +1266,12 @@
 
         void main() {
           vColor = aColor;
-          float twinkle = 0.72 + 0.28 * sin(uTime * 2.4 + aPhase);
-          vAlpha = twinkle;
+          float twinkle = 0.78 + 0.22 * sin(uTime * 2.4 + aPhase);
+          vAlpha = twinkle * aAlpha;
           vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mvPosition;
-          float size = aSize * uPixelRatio * (260.0 / max(-mvPosition.z, 1.0));
-          gl_PointSize = clamp(size, 1.5, 44.0);
+          float size = aSize * uPixelRatio * (135.0 / max(-mvPosition.z, 1.0));
+          gl_PointSize = clamp(size, 1.5, 18.0);
         }
       `,
       fragmentShader: `
@@ -1278,7 +1284,7 @@
           vec4 tex = texture2D(uTexture, gl_PointCoord);
           float alpha = tex.a * vAlpha * uOpacity;
           if (alpha < 0.01) discard;
-          gl_FragColor = vec4(vColor * (1.15 + tex.r * 0.3), alpha);
+          gl_FragColor = vec4(vColor, alpha);
         }
       `,
       transparent: true,
@@ -1722,17 +1728,17 @@
       // 启动舒缓八音盒《生日快乐歌》
       setTimeout(() => sound.startBirthdaySong(), 900);
 
-      // 镜头平滑移动至蛋糕最佳观赏位
+      // 镜头平滑移动至蛋糕最佳观赏位（略微下移目标点，让蛋糕与文字完整处于上方，不被底部卡片遮挡）
       gsap.to(camera.position, {
         x: 0,
-        y: 2.8,
+        y: 2.2,
         z: getCakeDistance(),
         duration: 2.6,
         ease: 'power2.inOut'
       });
       gsap.to(controls.target, {
         x: 0,
-        y: 1.15,
+        y: 0.35,
         z: 0,
         duration: 2.6,
         ease: 'power2.inOut',
