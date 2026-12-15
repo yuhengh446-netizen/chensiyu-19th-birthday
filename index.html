@@ -41,6 +41,10 @@
       letter-spacing: 0.04em;
     }
 
+    button, .star-label {
+      touch-action: manipulation;
+    }
+
     #canvas-container {
       position: fixed;
       inset: 0;
@@ -566,17 +570,6 @@
       .final-message { font-size: 20px; }
     }
   </style>
-
-  <!-- ES Module Import Map -->
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
-        "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"
-      }
-    }
-  </script>
 </head>
 <body>
   <div id="canvas-container"></div>
@@ -600,9 +593,9 @@
   <div id="intro-overlay">
     <div class="intro-card glass">
       <div class="intro-eyebrow">2026.12.16 · 19TH BIRTHDAY</div>
-      <h1 class="intro-title" id="intro-welcome"></h1>
+      <h1 class="intro-title" id="intro-welcome">致 陈思雨：有一片专属星海，等你点亮</h1>
       <p class="intro-sub">轻触星辰，收集五份藏在宇宙里的祝愿</p>
-      <button id="enter-btn" class="glow-btn">进入星海</button>
+      <button id="enter-btn" class="glow-btn" disabled>星海加载中…</button>
     </div>
   </div>
 
@@ -656,9 +649,9 @@
   </div>
 
   <script type="module">
-    import * as THREE from 'three';
-    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import gsap from 'gsap';
+    import * as THREE from './vendor/three.module.js';
+    import { OrbitControls } from './vendor/OrbitControls.js';
+    import gsap from './vendor/gsap-index.js';
 
     /* =====================================================================
      *  一、专属配置区（修改此处即可定制给不同朋友）
@@ -1525,9 +1518,11 @@
     const finalMessage = document.getElementById('final-message');
     const replayBtn = document.getElementById('replay-btn');
 
-    // 填充专属文案
+    // 填充专属文案并激活入口按钮
     introWelcome.textContent = CONFIG.welcomeTemplate(CONFIG.friendName);
     finalMessage.textContent = CONFIG.finalBlessingTemplate(CONFIG.friendName);
+    enterBtn.disabled = false;
+    enterBtn.textContent = '进入星海';
 
     // 陀螺仪视差监听
     function initGyroscope() {
@@ -1808,7 +1803,6 @@
     }
 
     const startBlowHold = (e) => {
-      e.preventDefault();
       if (isBlowTriggered) return;
       blowProgress = 0;
       blowHoldTimer = setInterval(() => {
@@ -1836,6 +1830,13 @@
 
     blowBtn.addEventListener('pointerdown', startBlowHold);
     blowBtn.addEventListener('pointerup', endBlowHold);
+    blowBtn.addEventListener('pointercancel', endBlowHold);
+    blowBtn.addEventListener('click', () => {
+      if (!isBlowTriggered) {
+        blowFill.style.width = '100%';
+        executeBlowCandles();
+      }
+    });
     blowBtn.addEventListener('pointerleave', () => {
       if (blowHoldTimer) {
         clearInterval(blowHoldTimer);
@@ -1916,7 +1917,7 @@
       if (state.stage !== 1 || state.isCameraAnimating || state.activeStarIndex !== -1) return;
       const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
       const dt = performance.now() - downPos.time;
-      if (dist > 14 || dt > 380) return; // 拖拽而非点击
+      if (dist > 24 || dt > 500) return; // 拖拽而非点击
 
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
