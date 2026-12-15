@@ -1,0 +1,822 @@
+:root {
+  --bg-deep: #040714;
+  --bg-mid: #0b122b;
+  --gold: #f5d38e;
+  --gold-dim: rgba(245, 211, 142, 0.35);
+  --aurora: #6ad4ff;
+  --nebula: #a67cff;
+  --text-main: rgba(255, 252, 246, 0.94);
+  --text-sub: rgba(214, 224, 246, 0.72);
+  --text-mute: rgba(176, 190, 220, 0.52);
+  --glass-bg: rgba(9, 14, 32, 0.58);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --radius-lg: 24px;
+  --radius-md: 18px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  background: radial-gradient(ellipse at 50% 40%, var(--bg-mid) 0%, var(--bg-deep) 56%, #020309 100%);
+  color: var(--text-main);
+  font-family: "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+.star-label {
+  touch-action: manipulation;
+  font-family: inherit;
+}
+
+input {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* ==================== 画布与标签层 ==================== */
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  touch-action: none;
+}
+
+#star-labels {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.star-label {
+  position: absolute;
+  transform: translate(-50%, -145%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(10, 16, 38, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: rgba(255, 250, 240, 0.92);
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  opacity: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+  transition: opacity 0.4s ease, border-color 0.35s ease, box-shadow 0.35s ease, color 0.35s ease;
+}
+
+.star-label .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--aurora);
+  box-shadow: 0 0 8px var(--aurora);
+  transition: background 0.35s ease, box-shadow 0.35s ease;
+}
+
+.star-label.lit {
+  border-color: rgba(245, 211, 142, 0.68);
+  background: rgba(34, 27, 15, 0.58);
+  color: var(--gold);
+  box-shadow: 0 0 20px rgba(245, 211, 142, 0.28);
+}
+
+.star-label.lit .dot {
+  background: var(--gold);
+  box-shadow: 0 0 10px var(--gold);
+}
+
+#flash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  background: radial-gradient(circle at center, rgba(255, 245, 220, 0.92) 0%, rgba(166, 124, 255, 0.28) 55%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ==================== 通用玻璃与按钮样式 ==================== */
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.icon-btn {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  right: 16px;
+  z-index: 45;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-main);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease, transform 0.2s ease, border-color 0.3s ease;
+}
+
+.icon-btn.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glow-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 211, 142, 0.58);
+  background: linear-gradient(135deg, rgba(245, 211, 142, 0.24) 0%, rgba(166, 124, 255, 0.18) 100%);
+  color: #fff9ec;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 0 28px rgba(245, 211, 142, 0.25), inset 0 0 14px rgba(255, 255, 255, 0.12);
+  transition: transform 0.22s ease, box-shadow 0.3s ease, opacity 0.3s ease;
+}
+
+.glow-btn.compact {
+  padding: 11px 22px;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+}
+
+.glow-btn:disabled {
+  opacity: 0.48;
+  cursor: default;
+  box-shadow: none;
+}
+
+.glow-btn:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.ghost-btn {
+  padding: 11px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-sub);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease, transform 0.2s ease;
+}
+
+.ghost-btn:active {
+  transform: scale(0.96);
+}
+
+.soft-btn {
+  padding: 8px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 211, 142, 0.45);
+  background: rgba(245, 211, 142, 0.14);
+  color: #fff7e6;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.25s ease;
+}
+
+.soft-btn:active {
+  transform: scale(0.95);
+}
+
+.ghost-pill {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(10, 16, 38, 0.46);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--text-sub);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+
+.ghost-pill:active,
+.ghost-pill:hover {
+  color: var(--gold);
+  border-color: rgba(245, 211, 142, 0.45);
+}
+
+/* ==================== 第一幕：星历校准 HUD ==================== */
+.overlay-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 42%, rgba(12, 18, 44, 0.56) 0%, rgba(3, 5, 14, 0.84) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.9s ease;
+}
+
+.overlay-screen.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ephemeris-panel {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  padding: 34px 26px 30px;
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.hud-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: rgba(245, 211, 142, 0.55);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.hud-corner.tl { top: 12px; left: 12px; border-width: 1px 0 0 1px; border-top-left-radius: 4px; }
+.hud-corner.tr { top: 12px; right: 12px; border-width: 1px 1px 0 0; border-top-right-radius: 4px; }
+.hud-corner.bl { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; border-bottom-left-radius: 4px; }
+.hud-corner.br { bottom: 12px; right: 12px; border-width: 0 1px 1px 0; border-bottom-right-radius: 4px; }
+
+.ephemeris-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: var(--gold);
+  margin-bottom: 24px;
+}
+
+.pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--aurora);
+  box-shadow: 0 0 10px var(--aurora);
+  animation: dotPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes dotPulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+.telemetry-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 22px;
+  text-align: left;
+}
+
+.telemetry-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.telemetry-label {
+  font-size: 12px;
+  color: var(--text-sub);
+  letter-spacing: 0.06em;
+}
+
+.telemetry-value {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
+
+.ephemeris-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(245, 211, 142, 0.35), transparent);
+  margin: 18px 0;
+}
+
+.ephemeris-status {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-main);
+  margin-bottom: 26px;
+  min-height: 24px;
+}
+
+/* ==================== 第二幕：探索 HUD 与祝福卡 ==================== */
+#act2-hud {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top));
+  left: 16px;
+  right: 68px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+#act2-hud.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.progress-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  pointer-events: auto;
+}
+
+.progress-dots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.progress-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  transition: background 0.35s ease, box-shadow 0.35s ease, transform 0.35s ease;
+}
+
+.progress-dot.lit {
+  background: var(--gold);
+  box-shadow: 0 0 8px var(--gold);
+  transform: scale(1.18);
+}
+
+#explore-hint {
+  position: fixed;
+  bottom: calc(26px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--text-sub);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.55s ease;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+
+#explore-hint.visible {
+  opacity: 0.85;
+}
+
+.bottom-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 36px);
+  width: calc(100% - 32px);
+  max-width: 410px;
+  z-index: 25;
+  border-radius: var(--radius-lg);
+  padding: 24px 24px 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bottom-sheet.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+.blessing-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.blessing-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(245, 211, 142, 0.14);
+  border: 1px solid rgba(245, 211, 142, 0.42);
+  font-size: 17px;
+  color: var(--gold);
+  box-shadow: 0 0 18px rgba(245, 211, 142, 0.2);
+}
+
+.blessing-title {
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  color: var(--gold);
+}
+
+.blessing-tag {
+  font-size: 11px;
+  color: var(--aurora);
+  letter-spacing: 0.1em;
+  margin-top: 2px;
+}
+
+.blessing-text {
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--text-main);
+  margin-bottom: 18px;
+}
+
+.blessing-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ==================== 第三幕：变形字幕 ==================== */
+#morph-caption {
+  position: fixed;
+  top: calc(74px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translate(-50%, -12px);
+  z-index: 24;
+  padding: 9px 20px;
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--gold);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+#morph-caption.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ==================== 第四幕：声控吹蜡烛 & 许愿 ==================== */
+#act4-blow-panel {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 30px);
+  width: calc(100% - 32px);
+  max-width: 360px;
+  z-index: 24;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+
+#act4-blow-panel.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+.blow-card {
+  border-radius: var(--radius-lg);
+  padding: 18px 20px 16px;
+  text-align: center;
+}
+
+.blow-prompt {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-main);
+  letter-spacing: 0.06em;
+  margin-bottom: 14px;
+}
+
+.blow-meter-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.blow-meter-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--aurora), var(--gold));
+  box-shadow: 0 0 12px var(--gold);
+  transition: width 0.08s linear;
+}
+
+.hold-blow-wrap {
+  display: none;
+  justify-content: center;
+  margin: 8px 0 6px;
+}
+
+.hold-blow-wrap.active {
+  display: flex;
+}
+
+.hold-circle-btn {
+  position: relative;
+  width: 108px;
+  height: 108px;
+  border-radius: 50%;
+  border: none;
+  background: radial-gradient(circle, rgba(245, 211, 142, 0.2) 0%, rgba(16, 22, 48, 0.65) 100%);
+  color: #fff8ea;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 28px rgba(245, 211, 142, 0.22);
+}
+
+.progress-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.14);
+  stroke-width: 3.5;
+}
+
+.ring-fg {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 314.16;
+  stroke-dashoffset: 314.16;
+  filter: drop-shadow(0 0 6px rgba(245, 211, 142, 0.8));
+}
+
+.hold-circle-text {
+  position: relative;
+  z-index: 2;
+  font-size: 13px;
+  line-height: 1.45;
+  letter-spacing: 0.1em;
+}
+
+.text-link-btn {
+  background: none;
+  border: none;
+  color: var(--text-mute);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-decoration: underline;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+/* 心愿输入弹窗 */
+.wish-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  color: var(--gold);
+  margin-bottom: 8px;
+}
+
+.wish-heading {
+  font-size: 17px;
+  font-weight: 400;
+  margin-bottom: 6px;
+}
+
+.wish-desc {
+  font-size: 12px;
+  color: var(--text-sub);
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+
+.wish-input-wrap {
+  margin-bottom: 18px;
+}
+
+#wish-input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(5, 9, 24, 0.65);
+  color: var(--text-main);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+#wish-input:focus {
+  border-color: rgba(245, 211, 142, 0.65);
+  box-shadow: 0 0 16px rgba(245, 211, 142, 0.18);
+}
+
+#wish-input::placeholder {
+  color: var(--text-mute);
+}
+
+.wish-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ==================== 第五幕：终极祝福与登机牌弹窗 ==================== */
+#act5-final-card {
+  text-align: center;
+  padding: 26px 24px 22px;
+}
+
+.final-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  color: var(--gold);
+  margin-bottom: 10px;
+}
+
+.final-title {
+  font-size: 20px;
+  font-weight: 400;
+  margin-bottom: 12px;
+  color: #fffbf2;
+}
+
+.final-letter {
+  font-size: 14px;
+  line-height: 1.9;
+  color: var(--text-main);
+  margin-bottom: 22px;
+  text-align: left;
+  white-space: pre-line;
+}
+
+.final-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.modal-backdrop {
+  z-index: 50;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.modal-backdrop.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.ticket-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: var(--radius-lg);
+  padding: 20px 18px 18px;
+  text-align: center;
+}
+
+.close-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(12, 18, 40, 0.72);
+  color: var(--text-sub);
+  font-size: 14px;
+  cursor: pointer;
+  z-index: 3;
+}
+
+.ticket-frame {
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(245, 211, 142, 0.28);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  margin-bottom: 12px;
+  background: #060a1c;
+}
+
+#ticket-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: auto;
+  -webkit-user-select: auto;
+  -webkit-touch-callout: default; /* 允许手机端长按保存图片 */
+}
+
+.ticket-save-tip {
+  font-size: 12px;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+  margin-bottom: 14px;
+}
+
+.ticket-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+@media (min-width: 768px) {
+  .ephemeris-panel { max-width: 440px; padding: 40px 34px 34px; }
+  .bottom-sheet { max-width: 440px; }
+  .ticket-dialog { max-width: 420px; }
+}
